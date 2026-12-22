@@ -52,19 +52,30 @@ def get_version():
 def read_stdin():
     input_content = ""
     try:
-        for line in sys.stdin:
-            if r'\D' == line.rstrip():
-                break
-            input_content += line
-        input_content = input_content.rstrip()
+        if hasattr(sys.stdin, "buffer"):
+            chunks = []
+            for line in sys.stdin.buffer:
+                if br'\D' == line.rstrip():
+                    break
+                chunks.append(line)
+            input_content = b"".join(chunks).rstrip().decode("utf-8", errors="surrogateescape")
+        else:
+            for line in sys.stdin:
+                if r'\D' == line.rstrip():
+                    break
+                input_content += line
+            input_content = input_content.rstrip()
     except KeyboardInterrupt:
         input_content = ""
     return input_content
 
 
 def write_osc52_sequence(input_content):
+    if isinstance(input_content, bytes):
+        input_content_bytes = input_content
+    else:
+        input_content_bytes = input_content.encode("utf-8", errors="surrogateescape")
     write_osc52_sequence_start()
-    input_content_bytes = input_content.encode("utf-8")
     base64_bytes = base64.b64encode(input_content_bytes)
     base64_string = base64_bytes.decode("utf-8")
     if is_screen():
